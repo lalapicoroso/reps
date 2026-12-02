@@ -155,11 +155,11 @@ const ICONOS = {
 // ─────────────────────────────────────────
 // 3c. GRÁFICOS
 // ─────────────────────────────────────────
-function grafico(sesiones) {
+function grafico(sesiones, textos = {}) {
   const puntos = sesiones.filter(s => s.maxKg !== null);
 
   if (puntos.length < 2) {
-    return `<p class="vacio">Con una sesión más podés ver el progreso 📈</p>`;
+    return `<p class="vacio">${textos.vacio || "Con una sesión más podés ver el progreso 📈"}</p>`;
   }
 
   const W = 358, H = 170;
@@ -184,7 +184,7 @@ function grafico(sesiones) {
   const ultimoPunto = puntos[puntos.length - 1];
 
   return `
-    <svg class="grafico" viewBox="0 0 ${W} ${H}" role="img" aria-label="Evolución del peso máximo por sesión">
+    <svg class="grafico" viewBox="0 0 ${W} ${H}" role="img" aria-label="${textos.aria || "Evolución del peso máximo por sesión"}">
       <line class="guia" x1="${m.izquierda}" x2="${W - m.derecha}" y1="${y(max)}" y2="${y(max)}"/>
       <line class="guia" x1="${m.izquierda}" x2="${W - m.derecha}" y1="${y(min)}" y2="${y(min)}"/>
       <text class="eje" x="${m.izquierda - 8}" y="${y(max) + 4}" text-anchor="end">${redondear(max)}</text>
@@ -439,9 +439,8 @@ function tabProgreso() {
     return `<p class="subtitulo">Calculando progreso…</p>`;
   }
   if (!ejercicios.length) {
-    return `<p class="vacio">Primero la rutina, después los números 💪</p>`;
+    return tarjetaCuerpo() + `<p class="vacio">Primero la rutina, después los números 💪</p>`;
   }
-
 
   // Filtro por día: Todos · Día 1 · Día 2 …
   const dias = Object.keys(agruparPorDia(ejercicios));
@@ -476,6 +475,7 @@ function tabProgreso() {
   }).join("");
 
   return `
+    ${tarjetaCuerpo()}
     ${chips}
 
     <h3 class="sec-title">Por ejercicio</h3>
@@ -588,6 +588,9 @@ function pantallaNuevoEjercicio() {
         <label>Series <input name="series" type="number" min="1" max="10" value="3" inputmode="numeric"></label>
         <label>Reps   <input name="reps" placeholder="8-10"></label>
       </div>
+      <label>Notas técnicas
+        <textarea name="notas" rows="3" placeholder="Ej: pausa de 1 s arriba, costillas abajo"></textarea>
+      </label>
       <p class="error"></p>
       <button class="btn" type="submit">Agregar ejercicio</button>
     </form>
@@ -662,10 +665,14 @@ function pantallaSesion() {
 function pantallaProgreso() {
   const ej = ejercicioActual;
   const volver = `<button class="volver" data-accion="volver-alumno">← ${alumnoActual.nombre}</button>`;
+  const notas = ej.notas ? `
+    <div class="card info nota-ej"><div><p>Notas técnicas</p><h3 class="info-texto nota-texto">${textoSeguro(ej.notas)}</h3></div></div>
+  ` : "";
   const titulo = `
     <h1 class="titulo">${ej.nombre}</h1>
     <p class="presc-grande">${ej.series} × ${ej.reps || "—"} · ${ej.dia}</p>
     <button class="link editar-ej" data-accion="editar-ejercicio">Editar ejercicio</button>
+    ${notas}
   `;
 
   if (cargandoHistorial) {
@@ -732,7 +739,7 @@ function pantallaProgreso() {
 // ─────────────────────────────────────────
 
 // En qué pantallas se ve la tab bar (en login, formularios y sesión, no)
- const PANTALLAS_CON_TABBAR = ["inicio", "actividad", "actividad-todo", "ajustes", "alumno", "progreso"];
+ const PANTALLAS_CON_TABBAR = ["inicio", "actividad", "actividad-todo", "ajustes", "alumno", "progreso", "medidas"];
 
 function render() {
   const app = document.getElementById("app");
@@ -752,7 +759,9 @@ function render() {
   else if (vista === "importar")        html = pantallaImportar();
   else if (vista === "editar-nutricion") html = pantallaEditarNutricion(alumnoActual);
   else if (vista === "editar-ejercicio") html = pantallaEditarEjercicio(ejercicioActual);
-  else if (vista === "apariencia")      html = pantallaApariencia();
+  else if (vista === "medidas")         html = pantallaMedidas();
+  else if (vista === "form-medida")     html = pantallaFormMedida();
+  else if (vista === "apariencia")     html = pantallaApariencia();
   else                                  html = pantallaInicio();
 
   // Agregamos la tab bar al final, solo donde corresponde
@@ -1050,6 +1059,8 @@ document.addEventListener("submit", async (evento) => {
       reps: datos.reps,
       orden: ejercicios.length,
     };
+    const notasNuevo = (datos.notas || "").trim();
+    if (notasNuevo) nuevo.notas = notasNuevo;
 
     const respuesta = await db.from("ejercicios").insert(nuevo).select().single();
     if (respuesta.error) return fallo("No se pudo guardar: " + respuesta.error.message);
@@ -1166,6 +1177,10 @@ async function cargarResumen() {
     .eq("alumno_id", alumnoActual.id)
     .order("fecha")
     .order("serie");
+
+  // Peso y medidas (si la tabla todavía no existe, Progreso sigue andando igual)
+  const cuerpo = await db.from("medidas").select("*").eq("alumno_id", alumnoActual.id).order("fecha");
+  medidas = cuerpo.error ? [] : cuerpo.data;
 
   if (respuesta.error) {
     alert("No se pudo cargar el progreso: " + respuesta.error.message);

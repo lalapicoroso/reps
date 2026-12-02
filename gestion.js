@@ -25,6 +25,9 @@ function pantallaEditarEjercicio(ej) {
         <label>Series <input name="series" type="number" min="1" max="10" inputmode="numeric" value="${ej.series}"></label>
         <label>Reps   <input name="reps" value="${textoSeguro(ej.reps || "")}" placeholder="8-10"></label>
       </div>
+      <label>Notas técnicas
+        <textarea name="notas" rows="4" placeholder="Ej: pausa de 1 s arriba, costillas abajo">${textoSeguro(ej.notas || "")}</textarea>
+      </label>
       <p class="error"></p>
       <button class="btn" type="submit">Guardar cambios</button>
     </form>
@@ -94,6 +97,9 @@ document.addEventListener("submit", async (evento) => {
     series: Math.max(1, Math.min(10, Number(datos.series) || 3)),
     reps: datos.reps.trim(),
   };
+  // Solo la mandamos si cambió (así editar un ejercicio anda aunque la columna "notas" no exista todavía)
+  const notasNuevas = (datos.notas || "").trim();
+  if (notasNuevas !== (ejercicioActual.notas || "")) cambios.notas = notasNuevas || null;
 
   boton.disabled = true;
   boton.textContent = "Guardando…";

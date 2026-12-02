@@ -36,6 +36,42 @@ function textoCelda(valor) {
   return String(valor).trim();
 }
 
+// Excel/Sheets a veces convierte "10-12" o "8-10" en una FECHA (10 de diciembre, 8 de octubre).
+// Acá la devolvemos a rango: ordenamos día y mes de menor a mayor, así sirve con cualquier idioma de planilla.
+function textoReps(valor) {
+  if (valor === null || valor === undefined || valor === "") return "";
+
+  let a = null, b = null;
+  if (typeof valor === "number" && valor >= 1000) {
+    // Número de serie de fecha de Excel (unas reps reales nunca llegan a 1000)
+    const d = new Date(Math.round((Math.floor(valor) - 25569) * 86400000));
+    a = d.getUTCDate();
+    b = d.getUTCMonth() + 1;
+  } else {
+    const m = String(valor).trim().match(/^(\d{1,2})[\/.](\d{1,2})[\/.]\d{2,4}$/);   // "10/12/2026"
+    if (m) { a = Number(m[1]); b = Number(m[2]); }
+  }
+  if (a !== null) return `${Math.min(a, b)}–${Math.max(a, b)}`;
+
+  return textoCelda(valor);
+}
+
+// Lee la fila "Día 1 | Ejercicio | …" y devuelve en qué columna está cada dato.
+// Así no importa si la planilla tiene columnas de más (Patrón de movimiento, Carga…).
+function columnasDeRutina(encabezado) {
+  const titulos = encabezado.map(t => textoCelda(t).toLowerCase());
+  const donde = (porDefecto, ...nombres) => {
+    const i = titulos.findIndex(t => nombres.includes(t));
+    return i >= 0 ? i : porDefecto;
+  };
+  const iNotas = titulos.findIndex(t => t.startsWith("notas"));
+  return {
+    series: donde(2, "series", "serie"),
+    reps: donde(3, "reps", "repeticiones"),
+    notas: iNotas,   // -1 = la planilla no tiene notas
+  };
+}
+
 function claveEjercicio(nombre) {
   return String(nombre).replace(/\(.*?\)/g, "").replace(/\s+/g, " ").trim().toLowerCase();
 }
@@ -93,6 +129,7 @@ function interpretarRutina(filas) {
   const lista = [];
   const grupoDelDia = {};
   let dia = null;
+  let col = { series: 2, reps: 3, notas: -1 };   // planilla simple: Día | Ejercicio | Series | Reps
 
   filas.forEach(f => {
     const a = textoCelda(f[0]);
@@ -100,6 +137,7 @@ function interpretarRutina(filas) {
 
     if (/^d[ií]a\s*\d+/i.test(a) && /ejercicio/i.test(b)) {
       dia = a;
+      col = columnasDeRutina(f);
       return;
     }
     if (!dia) return;
@@ -108,8 +146,9 @@ function interpretarRutina(filas) {
       lista.push({
         dia,
         nombre: b,
-        series: Math.max(1, Math.min(10, parseInt(f[2]) || 3)),
-        reps: textoCelda(f[3]),
+        series: Math.max(1, Math.min(10, parseInt(f[col.series]) || 3)),
+        reps: textoReps(f[col.reps]),
+        notas: col.notas >= 0 ? textoCelda(f[col.notas]) : undefined,
       });
     }
   });
@@ -293,7 +332,8 @@ function pantallaImportar() {
     let filaRutina;
     if (imp.rutina) {
       const dias = new Set(imp.rutina.map(e => e.dia)).size;
-      filaRutina = `<span class="ok-txt">✓ ${dias} días · ${imp.rutina.length} ejercicios</span>`;
+      const conNotas = imp.rutina.filter(e => e.notas).length;
+      filaRutina = `<span class="ok-txt">✓ ${dias} días · ${imp.rutina.length} ejercicios${conNotas ? ` · ${conNotas} con notas` : ""}</span>`;
     } else if (imp.errorRutina) {
       filaRutina = `<span class="mal-txt">⚠️ ${escapar(imp.errorRutina)}</span>`;
     } else {
@@ -467,6 +507,7 @@ async function ejecutarImportacion() {
         if (enArchivo.has(clave)) return;   // repetido dentro del archivo
         enArchivo.add(clave);
         const datos = { dia: e.dia, series: e.series, reps: e.reps, orden: i, activo: true };
+        if (e.notas !== undefined) datos.notas = e.notas || null;   // si la planilla no trae notas, no tocamos las que ya hay
         const existente = porNombre.get(clave);
         if (existente) {
           // Ya existía (activo o archivado): lo reusamos, así no pierde su historial
