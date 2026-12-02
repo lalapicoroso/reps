@@ -968,3 +968,18 @@ button.ej-info:hover .chev { color: var(--lime); transform: translateX(2px); }
 .campo-duracion .ayuda { margin: 0; }
 .card.info .fase-hasta { margin: 4px 0 0; font-size: 14px; color: var(--muted); text-transform: none; letter-spacing: 0; }
 .card.info .fase-hasta::first-letter { text-transform: uppercase; }
+
+/* Notas técnicas en el detalle del ejercicio */
+.card.info .nota-texto { font-weight: 500; line-height: 1.45; white-space: pre-line; }
+.card.nota-ej { margin-bottom: 20px; }
+
+/* Peso y medidas */
+.tarjeta-cuerpo { margin-bottom: 16px; width: 100%; }
+button.card.sesion-hist { display: block; width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.card .series-hist { line-height: 1.5; }
+.grafico-card + .sec-title { margin-top: 24px; }
+.stats + .grafico-card, .stats + .sec-title { margin-top: 24px; }
+
+/* Las dos columnas del formulario no se pasan del ancho de la pantalla */
+.dos-columnas > * { min-width: 0; }
+.dos-columnas input { width: 100%; min-width: 0; box-sizing: border-box; }
