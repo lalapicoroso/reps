@@ -53,8 +53,8 @@ async function buscarRecords(datos, ejerciciosSesion) {
 function festejarRecords(records) {
   if (!records.length) return;
   const texto = records.length === 1
-    ? `🏆 ¡Nuevo récord en ${records[0].ej.nombre}: ${records[0].kg} kg!`
-    : `🏆 ¡${records.length} récords nuevos! ${records.map(r => `${r.ej.nombre} ${r.kg} kg`).join(" · ")}`;
+    ? `🏆 ¡Nuevo récord en ${records[0].ej.nombre}: ${numeroTexto(records[0].kg)} kg!`
+    : `🏆 ¡${records.length} récords nuevos! ${records.map(r => `${r.ej.nombre} ${numeroTexto(r.kg)} kg`).join(" · ")}`;
   mostrarToast(texto);
   const toast = document.getElementById("toast-global");
   if (toast) toast.classList.add("record");
