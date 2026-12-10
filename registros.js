@@ -20,7 +20,7 @@ function pantallaRegistro() {
 
   const filas = sesion.series.map(r => `
     <span class="n">${r.serie}</span>
-    <input data-reg="${r.id}" data-dato="kg" inputmode="decimal" value="${r.kg ?? ""}" placeholder="kg">
+    <input data-reg="${r.id}" data-dato="kg" inputmode="decimal" value="${r.kg == null ? "" : numeroTexto(r.kg)}" placeholder="kg">
     <input data-reg="${r.id}" data-dato="reps" inputmode="numeric" value="${r.reps ?? ""}" placeholder="reps">
   `).join("");
 
