@@ -77,7 +77,7 @@ body {
   place-items: center;     /* centra el contenido en ambos ejes */
 }
 
-.card h3 { margin: 0; font-size: 19px; }
+.card h3 { margin: 0; font-size: 17px; font-weight: 800; }
 .card p  { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
 /* ── Lección 3 ── */
 
@@ -103,7 +103,7 @@ button.card:active { transform: scale(0.98); }  /* feedback al tocar */
 .volver {
   background: none;
   border: 0;
-  color: var(--lime);
+  color: var(--muted);
   font: inherit;
   font-weight: 700;
   padding: 8px 0;
@@ -130,7 +130,7 @@ button.card:active { transform: scale(0.98); }  /* feedback al tocar */
   font-size: 30px;
 }
 
-.card.info p { margin: 0 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; }
+.card.info p { margin: 0 0 4px; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; }
 /* ── Lección 5 ── */
 
 /* Header con logo + Salir */
@@ -206,17 +206,18 @@ button.card:active { transform: scale(0.98); }  /* feedback al tocar */
 }
 .btn:disabled { opacity: 0.5; cursor: default; }
 
+/* Secundario: se lee como accion, pero no compite con el boton lima */
 .btn.secundario {
   background: none;
-  color: var(--lime);
+  color: var(--text);
   border: 1px dashed var(--line);
   margin-bottom: 12px;
 }
-.btn.secundario:hover { border-color: var(--lime); }
+.btn.secundario:hover, .btn.secundario:focus-visible { color: var(--lime); border-color: var(--lime); }
 
 .titulo { font-size: 28px; font-weight: 900; margin: 0 0 20px; }
 .vacio  { color: var(--muted); text-align: center; padding: 32px 0; line-height: 1.5; }
-.card.info { margin-bottom: 16px; }
+.card.info { margin-bottom: 16px; background: var(--surface2); border-color: transparent; }
 /* ── Lección 6 ── */
 
 /* Encabezado de sección: "Rutina" + "+ Agregar ejercicio" */
@@ -231,7 +232,7 @@ button.card:active { transform: scale(0.98); }  /* feedback al tocar */
 .link {
   background: none;
   border: 0;
-  color: var(--lime);
+  color: var(--muted);
   font: inherit;
   font-weight: 700;
   padding: 8px 0;
@@ -241,11 +242,12 @@ button.card:active { transform: scale(0.98); }  /* feedback al tocar */
 /* Títulos de sección ("Actividad reciente", "Por ejercicio", "Historial"…):
    en oración, con el color del texto, para que no queden flotando */
 .sec-title {
-  font-size: 18px;
+  font-size: 12px;
   font-weight: 800;
-  letter-spacing: -0.01em;
-  color: var(--text);
-  margin: 28px 0 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 28px 0 10px;
 }
 
 /* Tarjeta de ejercicio */
@@ -376,7 +378,8 @@ button.card:active { transform: scale(0.98); }  /* feedback al tocar */
   outline: none;
 }
 .series input:focus { border-color: var(--lime); }
-.series input::placeholder { color: color-mix(in srgb, var(--muted) 55%, transparent); }
+/* La carga de la ultima vez es informacion, no decoracion: tiene que leerse */
+.series input::placeholder { color: var(--muted); opacity: 1; }
 .series input.lleno {
   border-color: color-mix(in srgb, var(--lime) 50%, var(--line));
   background: color-mix(in srgb, var(--lime) 10%, var(--bg));
@@ -433,7 +436,7 @@ button.ej-info:hover .chev { color: var(--lime); transform: translateX(2px); }
 .stat .v { font-size: 24px; font-weight: 900; line-height: 1.1; }
 .stat .v.sube { color: var(--lime); }
 .stat .v.baja { color: var(--danger); }
-.stat .k { font-size: 12px; font-weight: 700; color: var(--muted); margin-top: 4px; }
+.stat .k { font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-top: 4px; }
 
 /* Gráfico */
 .grafico-card {
@@ -482,13 +485,14 @@ button.ej-info:hover .chev { color: var(--lime); transform: translateX(2px); }
   margin: 0 auto;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
+  justify-items: center;
   gap: 4px;
 }
 .tab {
   background: none;
   border: 0;
   border-radius: 12px;
-  padding: 8px 4px;
+  padding: 8px 14px;
   color: var(--muted);
   font: inherit;
   font-size: 12px;
@@ -631,10 +635,11 @@ button.ej-info:hover .chev { color: var(--lime); transform: translateX(2px); }
 /* ── Lección 13: Nutrición ── */
 
 /* Colores de los macros */
+/* Los macros son tres pasos del mismo acento: asi el anillo respeta los siete temas */
 :root {
   --proteina: var(--lime);
-  --grasas: #f5c451;
-  --carbos: #7fc8f8;
+  --grasas: color-mix(in srgb, var(--lime) 55%, var(--surface));
+  --carbos: color-mix(in srgb, var(--lime) 22%, var(--surface));
 }
 
 /* El segmented ahora tiene 4 opciones */
@@ -983,3 +988,17 @@ button.card.sesion-hist { display: block; width: 100%; text-align: left; font: i
 /* Las dos columnas del formulario no se pasan del ancho de la pantalla */
 .dos-columnas > * { min-width: 0; }
 .dos-columnas input { width: 100%; min-width: 0; box-sizing: border-box; }
+
+/* Navegacion y links secundarios: se aclaran al pasar, no compiten con el boton lima */
+.volver:hover, .volver:focus-visible { color: var(--lime); }
+.link:hover, .link:focus-visible { color: var(--lime); }
+
+/* Nutricion: el objetivo de kcal contra lo que realmente suman los macros */
+.card.balance { margin-top: 16px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; gap: 6px 12px; }
+.card.balance p { margin: 0 0 2px; font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.card.balance b { font-size: 20px; font-weight: 900; line-height: 1.1; }
+.card.balance b .u { font-size: 12px; font-weight: 700; color: var(--muted); }
+.card.balance .flecha { color: var(--muted); font-weight: 900; padding-bottom: 2px; }
+.card.balance .dif { grid-column: 1 / -1; margin: 0; font-size: 13px; font-weight: 700; color: var(--muted); text-transform: none; letter-spacing: 0; }
+.card.balance .dif.ok { color: var(--lime); }
+.card.balance .dif.mal { color: var(--danger); }
