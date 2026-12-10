@@ -89,8 +89,15 @@ function tabNutricion(alumno) {
   const kcal = alumno.kcal || sumaKcal;
   const porcentaje = kcalMacro => (sumaKcal ? Math.round((kcalMacro / sumaKcal) * 100) : 0);
 
-  // Avisamos si las kcal objetivo y la suma de macros difieren más de un 5%
-  const noCoinciden = alumno.kcal && sumaKcal && Math.abs(alumno.kcal - sumaKcal) / alumno.kcal > 0.05;
+  // El objetivo de kcal contra lo que de verdad suman los macros cargados:
+  // si el plan dice 2.100 y los macros dan 2.130, se ve acá y no en un aviso suelto.
+  const diferencia = sumaKcal - kcal;
+  const claseDif = !sumaKcal ? "" : Math.abs(diferencia) <= kcal * 0.05 ? "ok" : "mal";
+  const textoDif = !sumaKcal
+    ? "Cargá los macros para ver la diferencia."
+    : diferencia === 0
+      ? "Los macros coinciden con el objetivo."
+      : `${diferencia > 0 ? "+" : "-"}${miles(Math.abs(diferencia))} kcal de diferencia`;
 
   const tarjetaTexto = (titulo, valor) => valor
     ? `<div class="card info"><div><p>${titulo}</p><h3 class="info-texto">${textoSeguro(valor)}</h3></div></div>`
@@ -111,7 +118,12 @@ function tabNutricion(alumno) {
         ${filaMacro("Carbos", "m-c", c, porcentaje(c * 4))}
       </div>
     </div>
-    ${noCoinciden ? `<p class="nota-kcal">Ojo: los macros suman ${miles(sumaKcal)} kcal</p>` : ""}
+    <div class="card balance">
+      <div><p>Objetivo</p><b>${miles(kcal)}<span class="u"> kcal</span></b></div>
+      <span class="flecha" aria-hidden="true">→</span>
+      <div><p>Los macros suman</p><b>${sumaKcal ? miles(sumaKcal) : "—"}<span class="u"> kcal</span></b></div>
+      <p class="dif ${claseDif}">${textoDif}</p>
+    </div>
 
     <div class="lista con-iniciar-fijo">
       ${tarjetaTexto("Pasos", alumno.pasos)}
