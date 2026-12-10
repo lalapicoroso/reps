@@ -151,7 +151,7 @@ function pantallaEntreno() {
     ? `
       <div class="ultima-vez">
         <p>ÚLTIMA VEZ · ${fechaLarga(anterior[0].fecha).toUpperCase()}</p>
-        <strong>${anterior.map(r => `${r.kg ?? "–"}×${r.reps ?? "–"}`).join(" · ")}</strong>
+        <strong>${anterior.map(r => `${numeroTexto(r.kg)}×${numeroTexto(r.reps)}`).join(" · ")}</strong>
       </div>`
     : `<div class="ultima-vez"><p>PRIMERA VEZ 🎉</p><span class="ultima-ayuda">Elegí una carga que te deje 2-3 reps en reserva.</span></div>`;
 
@@ -163,10 +163,10 @@ function pantallaEntreno() {
     filas += `
       <span class="n">${s}</span>
       <input data-ej="${ej.id}" data-serie="${s}" data-campo="kg"
-             inputmode="decimal" placeholder="${previa.kg ?? "kg"}"
+             inputmode="decimal" placeholder="${previa.kg != null ? numeroTexto(previa.kg) : "kg"}"
              value="${actual.kg ?? ""}" class="${actual.kg ? "lleno" : ""}">
       <input data-ej="${ej.id}" data-serie="${s}" data-campo="reps"
-             inputmode="numeric" placeholder="${previa.reps ?? "reps"}"
+             inputmode="numeric" placeholder="${previa.reps != null ? numeroTexto(previa.reps) : "reps"}"
              value="${actual.reps ?? ""}" class="${actual.reps ? "lleno" : ""}">
       <span class="check ${serieCompleta(ej.id, s) ? "on" : ""}" id="check-${ej.id}-${s}">✓</span>
     `;
