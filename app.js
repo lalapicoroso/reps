@@ -104,6 +104,15 @@ function redondear(n) {
   return Math.round(n * 10) / 10;
 }
 
+// 52.5 se muestra como "52,5": en pantalla, coma decimal (es-AR).
+// Los campos siguen aceptando coma o punto al escribir (ver numero()).
+function numeroTexto(valor) {
+  if (valor === null || valor === undefined || valor === "") return "-";
+  const n = typeof valor === "number" ? valor : numero(valor);
+  if (n === null) return "-";
+  return String(redondear(n)).replace(".", ",");
+}
+
 function numero(valor) {
   if (valor === undefined || valor === null || valor === "") return null;
   const n = parseFloat(String(valor).replace(",", "."));
@@ -187,8 +196,8 @@ function grafico(sesiones, textos = {}) {
     <svg class="grafico" viewBox="0 0 ${W} ${H}" role="img" aria-label="${textos.aria || "Evolución del peso máximo por sesión"}">
       <line class="guia" x1="${m.izquierda}" x2="${W - m.derecha}" y1="${y(max)}" y2="${y(max)}"/>
       <line class="guia" x1="${m.izquierda}" x2="${W - m.derecha}" y1="${y(min)}" y2="${y(min)}"/>
-      <text class="eje" x="${m.izquierda - 8}" y="${y(max) + 4}" text-anchor="end">${redondear(max)}</text>
-      <text class="eje" x="${m.izquierda - 8}" y="${y(min) + 4}" text-anchor="end">${redondear(min)}</text>
+      <text class="eje" x="${m.izquierda - 8}" y="${y(max) + 4}" text-anchor="end">${numeroTexto(max)}</text>
+      <text class="eje" x="${m.izquierda - 8}" y="${y(min) + 4}" text-anchor="end">${numeroTexto(min)}</text>
       <text class="eje" x="${x(0)}" y="${H - 8}" text-anchor="start">${fechaCorta(puntos[0].fecha)}</text>
       <text class="eje" x="${x(puntos.length - 1)}" y="${H - 8}" text-anchor="end">${fechaCorta(ultimoPunto.fecha)}</text>
       <path class="area" d="${area}"/>
@@ -459,7 +468,7 @@ function tabProgreso() {
     const maximos = sesiones.map(s => s.maxKg).filter(v => v !== null);
     const record = maximos.length ? redondear(Math.max(...maximos)) : null;
     const texto = sesiones.length
-      ? `Récord ${record ?? "—"} kg · ${sesiones.length} ${sesiones.length === 1 ? "sesión" : "sesiones"}`
+      ? `Récord ${record !== null ? numeroTexto(record) : "-"} kg · ${sesiones.length} ${sesiones.length === 1 ? "sesión" : "sesiones"}`
       : "Todavía no hay registros.";
 
     return `
@@ -609,7 +618,7 @@ function pantallaSesion() {
 
     const textoAnterior = anterior.length
       ? `Última (${fechaCorta(anterior[0].fecha)}): ` +
-        anterior.map(r => `${r.kg ?? "–"}×${r.reps ?? "–"}`).join(" · ")
+        anterior.map(r => `${numeroTexto(r.kg)}×${numeroTexto(r.reps)}`).join(" · ")
       : "Primera vez con este ejercicio 🎉";
 
     let filas = "";
@@ -620,7 +629,7 @@ function pantallaSesion() {
       filas += `
         <span class="n">${s}</span>
         <input data-ej="${ej.id}" data-serie="${s}" data-campo="kg"
-               inputmode="decimal" placeholder="${previa.kg ?? "kg"}"
+               inputmode="decimal" placeholder="${previa.kg != null ? numeroTexto(previa.kg) : "kg"}"
                value="${actual.kg ?? ""}" class="${actual.kg ? "lleno" : ""}">
         <input data-ej="${ej.id}" data-serie="${s}" data-campo="reps"
                inputmode="numeric" placeholder="${previa.reps ?? "reps"}"
@@ -699,8 +708,8 @@ function pantallaProgreso() {
   let claseCambio = "";
   if (anterior && ultima.maxKg !== null && anterior.maxKg !== null) {
     const diferencia = redondear(ultima.maxKg - anterior.maxKg);
-    if (diferencia > 0)      { cambio = `+${diferencia}`; claseCambio = "sube"; }
-    else if (diferencia < 0) { cambio = `${diferencia}`;  claseCambio = "baja"; }
+    if (diferencia > 0)      { cambio = `+${numeroTexto(diferencia)}`; claseCambio = "sube"; }
+    else if (diferencia < 0) { cambio = numeroTexto(diferencia); claseCambio = "baja"; }
     else                     { cambio = "="; }
   }
 
@@ -710,8 +719,8 @@ function pantallaProgreso() {
         <h3>${fechaLarga(s.fecha)}</h3>
         ${record !== null && s.maxKg === record ? `<span class="pr">🏆 Récord</span>` : ""}
       </div>
-      <p class="series-hist">${s.series.map(r => `${r.kg ?? "–"}×${r.reps ?? "–"}`).join(" · ")}</p>
-      <p>Volumen: ${redondear(s.volumen)} kg</p>
+      <p class="series-hist">${s.series.map(r => `${numeroTexto(r.kg)}×${numeroTexto(r.reps)}`).join(" · ")}</p>
+      <p>Volumen: ${numeroTexto(s.volumen)} kg</p>
     </div>
   `).join("");
 
@@ -720,7 +729,7 @@ function pantallaProgreso() {
     ${titulo}
 
     <div class="stats">
-      <div class="stat"><div class="v">${record !== null ? redondear(record) : "—"}</div><div class="k">Récord (kg)</div></div>
+      <div class="stat"><div class="v">${record !== null ? numeroTexto(record) : "-"}</div><div class="k">Récord (kg)</div></div>
       <div class="stat"><div class="v">${historial.length}</div><div class="k">Sesiones</div></div>
       <div class="stat"><div class="v ${claseCambio}">${cambio}</div><div class="k">Vs. anterior (kg)</div></div>
     </div>
