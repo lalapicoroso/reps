@@ -139,12 +139,6 @@
     padding:6px 0;
   }
   .barra .volver:active{color:var(--text)}
-  .logo{
-    font-size:15px;
-    font-weight:900;
-    letter-spacing:.02em;
-    color:var(--lime);
-  }
 
   /* ── Ficha del alumno ── */
   .alumno{display:flex;align-items:center;gap:12px;padding:8px 18px 2px}
@@ -189,7 +183,7 @@
   .chips-dia button{
     flex:0 0 auto;
     height:38px;
-    padding:0 11px;
+    padding:0 9px;
     border-radius:999px;
     border:1px solid var(--line);
     background:var(--surface);
@@ -201,6 +195,13 @@
     transition:background .18s,color .18s,border-color .18s;
   }
   .chips-dia button[aria-selected="true"]{background:var(--lime);border-color:var(--lime);color:var(--ink)}
+  .chips-dia .punto{
+    flex:0 0 auto;
+    width:7px;height:7px;border-radius:50%;
+    background:var(--lime);
+    margin-right:6px;
+  }
+  .chips-dia button[aria-selected="true"] .punto{background:var(--ink)}
   .chips-dia button:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
 
   /* ── Día sin series cargadas ── */
@@ -599,7 +600,6 @@
     <section class="pantalla activa" id="p-hoy" data-pantalla="hoy">
       <div class="barra">
         <button class="volver" data-ir="hoy">‹ Alumnos</button>
-        <span class="logo">REPS</span>
       </div>
 
       <div class="alumno">
@@ -619,10 +619,10 @@
         <button aria-selected="false">Perfil</button>
       </nav>
 
-      <div style="height:10px"></div>
+      <div style="height:20px"></div>
 
       <div class="chips-dia" aria-label="Día de la rutina">
-        <button aria-selected="true">Día 1</button>
+        <button aria-selected="true" aria-label="Día 1, próximo entrenamiento"><span class="punto" aria-hidden="true"></span>Día 1</button>
         <button aria-selected="false">Día 2</button>
         <button aria-selected="false">Día 3</button>
         <button aria-selected="false">Día 4</button>
@@ -633,8 +633,7 @@
         <div id="banner-hoy"></div>
 
         <div>
-          <p class="eyebrow" id="hoy-eyebrow">Día 1</p>
-          <h2 class="titulo" id="hoy-titulo" style="margin-top:6px">Glúteos + isquios</h2>
+          <h2 class="titulo" id="hoy-titulo">Glúteos + isquios</h2>
           <p class="sub" id="hoy-sub" style="margin-top:7px">3 ejercicios · 10 series planificadas</p>
         </div>
 
@@ -676,7 +675,6 @@
     <section class="pantalla" id="p-importar" data-pantalla="importar">
       <div class="barra">
         <button class="volver" data-ir="hoy">← Laura</button>
-        <span class="logo">REPS</span>
       </div>
 
       <div class="cuerpo">
@@ -735,7 +733,6 @@
       <div class="sesion-top">
         <div class="sesion-contexto">
           <button class="volver" id="btn-salir" style="font-size:13px;color:var(--muted);font-weight:500">‹ Salir del entrenamiento</button>
-          <span class="logo">REPS</span>
         </div>
         <p class="eyebrow" id="sesion-eyebrow">Laura / Día 1 · Ejercicio 1 de 3</p>
         <h1 class="titulo" id="sesion-titulo" style="margin-top:8px">Hip Thrust</h1>
@@ -852,7 +849,6 @@
     { nombre:"Día 5", cargado:false }
   ];
 
-  const elHoyEyebrow = $("#hoy-eyebrow");
   const elHoyTitulo  = $("#hoy-titulo");
   const elHoySub     = $("#hoy-sub");
   const elHoyEjs     = $("#hoy-ejercicios");
@@ -862,7 +858,6 @@
 
   function pintarHoy(idx){
     const dia = DIAS[idx];
-    elHoyEyebrow.textContent = dia.nombre;
     if(dia.cargado){
       elHoyTitulo.textContent = dia.titulo;
       elHoySub.textContent    = dia.sub;
