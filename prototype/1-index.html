@@ -1,0 +1,1159 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>REPS · Prototipo</title>
+<meta name="description" content="Prototipo clickeable de REPS: importar una planilla y registrar un entrenamiento de punta a punta.">
+<meta name="theme-color" content="#0c0e0b">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230c0e0b'/%3E%3Crect x='13' y='13' width='6' height='6' rx='1.5' fill='%23c6f432' transform='rotate(45 16 16)'/%3E%3C/svg%3E">
+<style>
+  @font-face{
+    font-family:"Archivo";
+    font-style:normal;
+    font-weight:400 900;
+    font-stretch:100%;
+    font-display:swap;
+    src:url("fonts/archivo-latin.woff2") format("woff2");
+    unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+  }
+  @font-face{
+    font-family:"Archivo";
+    font-style:normal;
+    font-weight:400 900;
+    font-stretch:100%;
+    font-display:swap;
+    src:url("fonts/archivo-latin-ext.woff2") format("woff2");
+    unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF;
+  }
+
+  /* ── Tokens: los mismos del design system de REPS ── */
+  :root{
+    --bg:#0c0e0b;
+    --surface:#151913;
+    --surface2:#1c2119;
+    --line:#272d22;
+    --text:#eef2e8;
+    --muted:#8d967f;
+    --lime:#c6f432;
+    --ink:#0c0e0b;
+    --danger:#ff7a6b;
+    --r:16px;
+    --r-sm:12px;
+    --sans:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif;
+    --ease:cubic-bezier(.22,.61,.36,1);
+  }
+
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    background:#080a07;
+    color:var(--text);
+    font-family:var(--sans);
+    -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
+  }
+  button{font:inherit;color:inherit;background:none;border:0;margin:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  input{font:inherit}
+  p,h1,h2,h3,h4,ul,ol{margin:0}
+  ul,ol{list-style:none;padding:0}
+
+  /* ── Marco: en escritorio la app va centrada, sin aros de teléfono ── */
+  .marco{
+    min-height:100%;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:flex-start;
+  }
+  .app{
+    width:100%;
+    max-width:430px;
+    height:100dvh;
+    background:var(--bg);
+    display:flex;
+    flex-direction:column;
+    position:relative;
+    overflow:hidden;
+  }
+  @media (min-width:760px){
+    .marco{padding:28px 0 44px}
+    .app{
+      min-height:0;
+      height:min(880px,calc(100dvh - 72px));
+      border:1px solid #1b2016;
+      border-radius:26px;
+      box-shadow:0 40px 90px -40px rgba(0,0,0,.9), 0 0 0 1px rgba(198,244,50,.03);
+    }
+    .nota-marco{
+      margin-top:14px;
+      font-size:11px;
+      letter-spacing:.14em;
+      text-transform:uppercase;
+      color:#4c5344;
+    }
+  }
+  @media (max-width:759px){ .nota-marco{display:none} }
+
+  /* ── Pantallas ── */
+  .pantalla{
+    display:none;
+    flex-direction:column;
+    height:100%;
+    flex:1;
+    min-height:0;
+    overflow-y:auto;
+    overscroll-behavior:contain;
+    -webkit-overflow-scrolling:touch;
+    scrollbar-width:none;
+  }
+  .pantalla::-webkit-scrollbar{display:none}
+  .pantalla > *{flex:0 0 auto}
+  .pantalla.activa{display:flex}
+  .pantalla.entrando{animation:entrar .26s var(--ease) both}
+  @keyframes entrar{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}}
+  .pantalla.entrando-atras{animation:entrarAtras .26s var(--ease) both}
+  @keyframes entrarAtras{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}
+
+  .cuerpo{padding:0 18px 10px;display:flex;flex-direction:column;gap:13px}
+  .cuerpo.compacto{gap:10px}
+
+  /* ── Barra superior ── */
+  .barra{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    padding:calc(16px + env(safe-area-inset-top)) 18px 4px;
+  }
+  .barra .volver{
+    font-size:13.5px;
+    color:var(--muted);
+    font-weight:500;
+    letter-spacing:-.01em;
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    padding:6px 0;
+  }
+  .barra .volver:active{color:var(--text)}
+  .logo{
+    font-size:15px;
+    font-weight:900;
+    letter-spacing:.02em;
+    color:var(--lime);
+  }
+
+  /* ── Ficha del alumno ── */
+  .alumno{display:flex;align-items:center;gap:12px;padding:8px 18px 2px}
+  .avatar{
+    width:46px;height:46px;border-radius:14px;
+    background:#2b3316;
+    color:var(--lime);
+    display:grid;place-items:center;
+    font-size:15px;font-weight:800;letter-spacing:.02em;
+    flex:0 0 auto;
+  }
+  .alumno h1{font-size:25px;font-weight:700;letter-spacing:-.035em;line-height:1.05}
+  .alumno p{font-size:12.5px;color:var(--muted);margin-top:3px;letter-spacing:-.005em}
+
+  /* ── Pestañas ── */
+  .tabs{display:flex;gap:6px;padding:0 18px}
+  .tabs button{
+    flex:1;
+    height:34px;
+    border-radius:10px;
+    font-size:12.5px;
+    font-weight:600;
+    color:var(--muted);
+    background:var(--surface);
+    border:1px solid transparent;
+    transition:background .18s,color .18s;
+  }
+  .tabs button[aria-selected="true"]{background:var(--lime);color:var(--ink);font-weight:700}
+
+  /* ── Chips de día: uno por día de entrenamiento (los mismos del design system) ── */
+  .chips-dia{
+    display:flex;
+    gap:8px;
+    margin:0;
+    padding:0 18px;
+    overflow-x:auto;
+    overscroll-behavior-x:contain;
+    scrollbar-width:none;
+    -webkit-overflow-scrolling:touch;
+  }
+  .chips-dia::-webkit-scrollbar{display:none}
+  .chips-dia button{
+    flex:0 0 auto;
+    height:38px;
+    padding:0 11px;
+    border-radius:999px;
+    border:1px solid var(--line);
+    background:var(--surface);
+    color:var(--muted);
+    font-size:14px;
+    font-weight:800;
+    letter-spacing:-.01em;
+    white-space:nowrap;
+    transition:background .18s,color .18s,border-color .18s;
+  }
+  .chips-dia button[aria-selected="true"]{background:var(--lime);border-color:var(--lime);color:var(--ink)}
+  .chips-dia button:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
+
+  /* ── Día sin series cargadas ── */
+  .dia-vacio{
+    border:1px dashed #3a4331;
+    border-radius:14px;
+    padding:15px;
+    display:flex;
+    flex-direction:column;
+    gap:5px;
+  }
+  .dia-vacio b{font-size:13.5px;font-weight:700;letter-spacing:-.01em}
+  .dia-vacio p{font-size:12.5px;color:var(--muted);line-height:1.45}
+
+  /* ── Títulos ── */
+  .eyebrow{
+    font-size:10.5px;
+    font-weight:700;
+    letter-spacing:.13em;
+    text-transform:uppercase;
+    color:var(--lime);
+  }
+  .eyebrow.gris{color:var(--muted)}
+  .titulo{font-size:29px;font-weight:800;letter-spacing:-.035em;line-height:1.02}
+  .sub{font-size:13px;color:var(--muted);letter-spacing:-.005em}
+
+  /* ── Lista de ejercicios ── */
+  .ejercicios{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:var(--r);
+    overflow:hidden;
+  }
+  .ejercicios li + li{border-top:1px solid var(--line)}
+  .ejercicios li{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    padding:13px 15px;
+  }
+  .ejercicios b{font-size:14.5px;font-weight:600;letter-spacing:-.015em;display:block}
+  .ejercicios small{font-size:12px;color:var(--muted);margin-top:2px;display:block}
+  .chev{color:var(--lime);font-size:15px;opacity:.9;font-weight:700}
+
+  /* ── Filas de acción ── */
+  .fila{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    width:100%;
+    padding:15px;
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:14px;
+    font-size:14px;
+    font-weight:600;
+    letter-spacing:-.015em;
+    transition:border-color .18s,background .18s;
+  }
+  .fila:hover{border-color:#3a4331}
+  .fila:active{background:var(--surface2)}
+  .fila i{color:var(--lime);font-style:normal;font-weight:700;font-size:15px}
+
+  /* ── Botón principal ── */
+  .btn{
+    width:100%;
+    min-height:52px;
+    border-radius:var(--r-sm);
+    background:var(--lime);
+    color:var(--ink);
+    font-size:15px;
+    font-weight:800;
+    letter-spacing:-.015em;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+    transition:transform .12s var(--ease),opacity .2s,background .2s;
+  }
+  .btn:active{transform:scale(.985)}
+  .btn[disabled]{background:#566a1b;color:#0c0e0b;opacity:.85;cursor:default}
+  .btn[disabled]:active{transform:none}
+  .btn.secundario{background:var(--surface);border:1px solid var(--line);color:var(--text);font-weight:600}
+  .btn.peligro{background:transparent;color:var(--danger);font-weight:600}
+
+  /* ── Pie fijo ── */
+  .pie{
+    position:sticky;
+    bottom:0;
+    margin-top:auto;
+    padding:14px 18px calc(10px + env(safe-area-inset-bottom));
+    background:linear-gradient(to top,var(--bg) 62%,rgba(12,14,11,0));
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+  }
+
+  /* ── Tab bar ── */
+  .tabbar{
+    display:flex;
+    gap:6px;
+    padding:5px;
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:14px;
+  }
+  .tabbar span{
+    flex:1;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:4px;
+    padding:8px 0 7px;
+    border-radius:10px;
+    font-size:10.5px;
+    font-weight:600;
+    color:var(--muted);
+  }
+  .tabbar span[aria-current="true"]{background:#232a18;color:var(--lime)}
+  .tabbar svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+
+  /* ── Banner de confirmación ── */
+  .banner{
+    display:flex;
+    gap:11px;
+    align-items:flex-start;
+    padding:13px 14px;
+    border-radius:14px;
+    background:#1d2415;
+    border:1px solid #39441f;
+    animation:aparecer .34s var(--ease) both;
+  }
+  .banner .ico{
+    flex:0 0 auto;
+    width:22px;height:22px;border-radius:50%;
+    background:var(--lime);color:var(--ink);
+    display:grid;place-items:center;
+    font-size:12px;font-weight:900;
+    margin-top:1px;
+  }
+  .banner b{display:block;font-size:13.5px;font-weight:700;letter-spacing:-.01em}
+  .banner p{font-size:12px;color:#a8b191;margin-top:2px;line-height:1.35}
+  @keyframes aparecer{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+
+  /* ── Importar: pasos ── */
+  .pasos{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:var(--r);
+    padding:16px 16px 15px;
+  }
+  .pasos ol{counter-reset:paso;display:flex;flex-direction:column;gap:9px}
+  .pasos li{
+    counter-increment:paso;
+    position:relative;
+    padding-left:24px;
+    font-size:13px;
+    line-height:1.45;
+    color:#c9d1bd;
+    letter-spacing:-.005em;
+  }
+  .pasos li::before{
+    content:counter(paso) ".";
+    position:absolute;left:0;top:0;
+    font-weight:700;color:var(--muted);
+  }
+  .pasos b{color:var(--text);font-weight:700}
+
+  /* ── Zona de carga ── */
+  .carga{
+    width:100%;
+    text-align:left;
+    display:flex;
+    flex-direction:column;
+    gap:4px;
+    padding:16px;
+    border-radius:14px;
+    border:1.5px dashed #3a4331;
+    background:transparent;
+    transition:border-color .2s,background .2s;
+  }
+  .carga:hover{border-color:#4d5a3d}
+  .carga.ok{
+    border-style:solid;
+    border-color:#39441f;
+    background:#1a2113;
+    animation:aparecer .3s var(--ease) both;
+  }
+  .dz-tit{font-size:14px;font-weight:700;letter-spacing:-.015em}
+  .dz-tit small{font-size:12px;font-weight:500;color:var(--muted);margin-left:2px;letter-spacing:0}
+  .dz-est{font-size:12.5px;color:var(--muted)}
+  .carga.ok .dz-est{color:var(--lime);font-weight:600}
+
+  /* ── Tarjetas de "qué encontré" ── */
+  .sec{
+    font-size:11px;
+    font-weight:700;
+    letter-spacing:.13em;
+    text-transform:uppercase;
+    color:var(--muted);
+    margin-bottom:-4px;
+  }
+  .filas{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:var(--r);
+    padding:4px 15px;
+  }
+  .filas > div{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    gap:14px;
+    padding:11px 0;
+    font-size:12.5px;
+  }
+  .filas > div + div{border-top:1px solid var(--line)}
+  .filas b{font-size:13.5px;font-weight:600;letter-spacing:-.01em}
+  .filas .ok{color:#b6d95a;font-weight:600;text-align:right}
+  .filas .gris{color:var(--muted)}
+
+  .previa{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:var(--r);
+    padding:14px 15px;
+  }
+  .previa h4{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--lime);margin-bottom:8px}
+  .previa p{display:flex;flex-direction:column;gap:9px}
+  .previa p span{display:flex;align-items:baseline;justify-content:space-between;gap:12px;font-size:13.5px;letter-spacing:-.01em;color:#d7dfcc}
+  .previa em{font-style:normal;color:var(--muted);font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+
+  .revelar{animation:revelar .4s var(--ease) both}
+  @keyframes revelar{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .d1{animation-delay:.04s}.d2{animation-delay:.1s}.d3{animation-delay:.16s}.d4{animation-delay:.22s}
+
+  /* ── Sesión ── */
+  .sesion-top{padding:calc(16px + env(safe-area-inset-top)) 18px 4px}
+  .sesion-contexto{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+  .sesion-contexto span{font-size:10.5px;font-weight:700;letter-spacing:.13em;text-transform:uppercase;color:var(--muted)}
+  .pasos-ej{display:flex;align-items:center;gap:4px}
+  .pasos-ej i{width:16px;height:3px;border-radius:2px;background:#2c3324;display:block}
+  .pasos-ej i.hecho{background:var(--lime)}
+  .pasos-ej i.actual{background:#6d7f2a}
+  .objetivo{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-top:8px}
+  .objetivo p{font-size:13px;color:var(--muted)}
+
+  .ultima{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:12px 14px;
+    display:flex;
+    flex-direction:column;
+    gap:4px;
+  }
+  .ultima p{font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+  .ultima strong{font-size:14px;font-weight:700;letter-spacing:-.01em;color:#dfe6d4}
+  .ultima.vacia{background:transparent;border-style:dashed;border-color:#3a4331}
+  .ultima.vacia p{color:var(--lime)}
+  .ultima.vacia span{font-size:12.5px;color:var(--muted);line-height:1.4}
+
+  .series{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:var(--r);
+    padding:6px 12px 10px;
+  }
+  .series .h, .series .fila-serie{
+    display:grid;
+    grid-template-columns:34px 1fr 1fr 30px;
+    gap:8px;
+    align-items:center;
+  }
+  .series .h{padding:8px 2px 7px}
+  .series .h span{font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+  .fila-serie{padding:5px 0}
+  .fila-serie + .fila-serie{border-top:1px solid #1e241a}
+  .fila-serie .n{font-size:12.5px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
+  .fila-serie input{
+    width:100%;
+    height:42px;
+    border-radius:10px;
+    border:1px solid #2c3324;
+    background:#10140e;
+    color:var(--text);
+    text-align:center;
+    font-size:15px;
+    font-weight:600;
+    font-variant-numeric:tabular-nums;
+    letter-spacing:-.01em;
+    outline:none;
+    transition:border-color .16s,background .16s;
+    appearance:none;
+    -moz-appearance:textfield;
+  }
+  .fila-serie input::-webkit-outer-spin-button,
+  .fila-serie input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  .fila-serie input::placeholder{color:#5d6653;font-weight:500}
+  .fila-serie input:focus{border-color:var(--lime);background:#151a10}
+  .fila-serie input.lleno{background:#1a2113;border-color:#39441f;color:var(--lime)}
+  .check{
+    width:26px;height:26px;border-radius:8px;
+    border:1px solid #2c3324;
+    display:grid;place-items:center;
+    color:#39412f;
+    font-size:12px;font-weight:900;
+    transition:background .18s,color .18s,border-color .18s,transform .18s var(--ease);
+  }
+  .check.on{background:var(--lime);border-color:var(--lime);color:var(--ink);transform:scale(1.06)}
+
+  .ayuda{font-size:11.5px;color:var(--muted);line-height:1.45;padding:0 2px}
+  .link-ghost{
+    align-self:flex-start;
+    font-size:12px;
+    font-weight:700;
+    color:var(--lime);
+    letter-spacing:-.005em;
+    padding:6px 0;
+    border-bottom:1px solid rgba(198,244,50,.3);
+  }
+
+  /* ── Timer de descanso ── */
+  .timer{
+    position:absolute;
+    left:14px;right:14px;
+    bottom:calc(84px + env(safe-area-inset-bottom));
+    display:flex;
+    align-items:center;
+    gap:8px;
+    padding:10px 10px 10px 16px;
+    border-radius:16px;
+    background:#1d2415;
+    border:1px solid #46521f;
+    box-shadow:0 18px 40px -18px rgba(0,0,0,.9);
+    animation:subir .3s var(--ease) both;
+    z-index:20;
+  }
+  @keyframes subir{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  .timer .tiempo{display:flex;flex-direction:column;margin-right:auto}
+  .timer small{font-size:9.5px;font-weight:700;letter-spacing:.14em;color:var(--muted)}
+  .timer b{font-size:22px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--lime);line-height:1.1}
+  .timer button{
+    height:34px;min-width:42px;padding:0 10px;
+    border-radius:10px;
+    background:#2a3319;
+    color:#d6e6a6;
+    font-size:12px;font-weight:700;
+  }
+  .timer button.on{background:var(--lime);color:var(--ink)}
+
+  /* ── Sheet ── */
+  .velo{
+    position:absolute;inset:0;
+    background:rgba(4,6,3,.66);
+    backdrop-filter:blur(2px);
+    z-index:40;
+    animation:fundido .22s ease both;
+    display:none;
+  }
+  .velo.activo{display:block}
+  @keyframes fundido{from{opacity:0}to{opacity:1}}
+  .sheet{
+    position:absolute;left:0;right:0;bottom:0;
+    z-index:41;
+    background:var(--surface);
+    border-top:1px solid #2f3826;
+    border-radius:22px 22px 0 0;
+    padding:12px 18px calc(20px + env(safe-area-inset-bottom));
+    display:none;
+    flex-direction:column;
+    gap:10px;
+    animation:sheetSube .28s var(--ease) both;
+  }
+  .sheet.activo{display:flex}
+  @keyframes sheetSube{from{transform:translateY(100%)}to{transform:none}}
+  .manija{width:38px;height:4px;border-radius:2px;background:#39412f;margin:2px auto 8px}
+  .sheet h2{font-size:21px;font-weight:800;letter-spacing:-.03em}
+  .sheet p{font-size:13px;line-height:1.5;color:#b9c2ac}
+  .sheet p strong{color:var(--text);font-weight:700}
+
+  /* ── Pantalla de sesión guardada (vuelve a Hoy) ── */
+  .oculto{display:none !important}
+
+  @media (prefers-reduced-motion:reduce){
+    *{animation-duration:.001s !important;animation-delay:0s !important;transition-duration:.001s !important}
+  }
+</style>
+</head>
+<body>
+<div class="marco">
+  <main class="app" id="app">
+
+    <!-- ═══ 1 · HOY ═══ -->
+    <section class="pantalla activa" id="p-hoy" data-pantalla="hoy">
+      <div class="barra">
+        <button class="volver" data-ir="hoy">‹ Alumnos</button>
+        <span class="logo">REPS</span>
+      </div>
+
+      <div class="alumno">
+        <div class="avatar">LP</div>
+        <div>
+          <h1>Laura</h1>
+          <p>Hipertrofia · Fase 1</p>
+        </div>
+      </div>
+
+      <div style="height:12px"></div>
+
+      <nav class="tabs" aria-label="Secciones del alumno">
+        <button aria-selected="true">Rutina</button>
+        <button aria-selected="false">Progreso</button>
+        <button aria-selected="false">Nutrición</button>
+        <button aria-selected="false">Perfil</button>
+      </nav>
+
+      <div style="height:10px"></div>
+
+      <div class="chips-dia" aria-label="Día de la rutina">
+        <button aria-selected="true">Día 1</button>
+        <button aria-selected="false">Día 2</button>
+        <button aria-selected="false">Día 3</button>
+        <button aria-selected="false">Día 4</button>
+        <button aria-selected="false">Día 5</button>
+      </div>
+
+      <div class="cuerpo" style="margin-top:16px">
+        <div id="banner-hoy"></div>
+
+        <div>
+          <p class="eyebrow" id="hoy-eyebrow">Día 1</p>
+          <h2 class="titulo" id="hoy-titulo" style="margin-top:6px">Glúteos + isquios</h2>
+          <p class="sub" id="hoy-sub" style="margin-top:7px">3 ejercicios · 10 series planificadas</p>
+        </div>
+
+        <ul class="ejercicios" id="hoy-ejercicios">
+          <li><span><b>Hip Thrust</b><small>4 × 8-10</small></span><i class="chev">›</i></li>
+          <li><span><b>Peso muerto rumano</b><small>3 × 10</small></span><i class="chev">›</i></li>
+          <li><span><b>Sentadilla búlgara</b><small>3 × 12</small></span><i class="chev">›</i></li>
+        </ul>
+
+        <div class="dia-vacio oculto" id="hoy-vacio">
+          <b>Todavía no hay series en este día.</b>
+          <p>Cuando importes la planilla o armes la rutina, los ejercicios aparecen acá.</p>
+        </div>
+
+        <button class="fila" style="margin-top:2px">Gestionar rutina <i>→</i></button>
+        <button class="fila" id="btn-importar">Importar desde planilla <i>↑</i></button>
+      </div>
+
+      <div class="pie">
+        <button class="btn" id="btn-iniciar">Iniciar entrenamiento <span aria-hidden="true">→</span></button>
+        <nav class="tabbar" aria-label="Navegación principal">
+          <span aria-current="false">
+            <svg viewBox="0 0 24 24"><path d="M16 19v-1.5a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4V19"/><circle cx="9" cy="7" r="3.2"/><path d="M18 8.2a3 3 0 0 1 0 5.6"/></svg>
+            Alumnos
+          </span>
+          <span aria-current="true">
+            <svg viewBox="0 0 24 24"><path d="M3 10.4 12 3l9 7.4"/><path d="M5.5 9.6V20h13V9.6"/></svg>
+            Hoy
+          </span>
+          <span aria-current="false">
+            <svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>
+            Ajustes
+          </span>
+        </nav>
+      </div>
+    </section>
+
+    <!-- ═══ 2 · IMPORTAR PLANILLA ═══ -->
+    <section class="pantalla" id="p-importar" data-pantalla="importar">
+      <div class="barra">
+        <button class="volver" data-ir="hoy">← Laura</button>
+        <span class="logo">REPS</span>
+      </div>
+
+      <div class="cuerpo">
+        <h1 class="titulo" style="margin-top:6px">Importar planilla</h1>
+
+        <div class="pasos">
+          <ol>
+            <li>Abrí la planilla de <b>Laura</b> en Google Sheets (en la compu).</li>
+            <li><b>Archivo → Descargar → Microsoft Excel (.xlsx)</b>. Baja todas las pestañas juntas.</li>
+            <li>Subí ese archivo acá 👇</li>
+          </ol>
+        </div>
+
+        <button class="carga" id="zona-carga">
+          <span class="dz-tit">Planilla <small>.xlsx · todas las pestañas</small></span>
+          <span class="dz-est" id="dz-estado">Tocá para elegir el archivo .xlsx</span>
+        </button>
+
+        <div id="resultado-import" class="oculto" style="display:flex;flex-direction:column;gap:14px">
+          <h3 class="sec revelar">Qué encontré</h3>
+          <div class="filas revelar d1">
+            <div><b>Rutina</b><span class="ok">✓ 2 días · 6 ejercicios · 2 con notas</span></div>
+            <div><b>Historial</b><span class="ok">✓ 34 series en 8 fechas</span></div>
+            <div><b>Nutrición</b><span class="ok">✓ 2.100 kcal · P 150 · G 60 · C 210</span></div>
+          </div>
+
+          <h3 class="sec revelar d2">Vista previa</h3>
+          <div class="previa revelar d2">
+            <h4>Día 1</h4>
+            <p>
+              <span>Hip Thrust <em>4 × 8-10</em></span>
+              <span>Peso muerto rumano <em>3 × 10</em></span>
+              <span>Sentadilla búlgara <em>3 × 12</em></span>
+            </p>
+          </div>
+          <div class="previa revelar d3">
+            <h4>Día 2</h4>
+            <p>
+              <span>Press banca <em>4 × 8-10</em></span>
+              <span>Remo con barra <em>3 × 10</em></span>
+              <span>Elevaciones laterales <em>3 × 12</em></span>
+            </p>
+          </div>
+        </div>
+
+        <div style="height:2px"></div>
+      </div>
+
+      <div class="pie">
+        <button class="btn" id="btn-confirmar-import" disabled>Importar a Laura</button>
+      </div>
+    </section>
+
+    <!-- ═══ 3 · SESIÓN ═══ -->
+    <section class="pantalla" id="p-sesion" data-pantalla="sesion">
+      <div class="sesion-top">
+        <div class="sesion-contexto">
+          <button class="volver" id="btn-salir" style="font-size:13px;color:var(--muted);font-weight:500">‹ Salir del entrenamiento</button>
+          <span class="logo">REPS</span>
+        </div>
+        <p class="eyebrow" id="sesion-eyebrow">Laura / Día 1 · Ejercicio 1 de 3</p>
+        <h1 class="titulo" id="sesion-titulo" style="margin-top:8px">Hip Thrust</h1>
+        <div class="objetivo">
+          <p id="sesion-objetivo">Objetivo: 4 series de 8-10 repeticiones</p>
+          <span class="pasos-ej" id="sesion-pasos"><b style="font-size:11px;color:var(--muted);font-weight:700">1 / 3</b></span>
+        </div>
+      </div>
+
+      <div class="cuerpo" style="margin-top:16px">
+        <div id="sesion-ultima"></div>
+        <div class="series" id="sesion-series"></div>
+        <p class="ayuda">La serie se marca como completa al ingresar las repeticiones.</p>
+        <button class="link-ghost" id="btn-ultima-vez">Usar la última vez</button>
+      </div>
+
+      <div class="pie">
+        <button class="btn" id="btn-siguiente">Siguiente: Peso muerto rumano <span aria-hidden="true">→</span></button>
+      </div>
+
+      <div id="timer" class="timer oculto" role="status" aria-live="polite">
+        <div class="tiempo"><small>Descanso</small><b id="timer-tiempo">1:30</b></div>
+        <button data-timer="-15">−15</button>
+        <button data-timer="+15">+15</button>
+        <button class="on" data-timer="saltar">Saltar</button>
+      </div>
+    </section>
+
+    <!-- Velo + sheet -->
+    <div class="velo" id="velo"></div>
+    <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-titulo">
+      <span class="manija"></span>
+      <h2 id="sheet-titulo">¿Terminar el entrenamiento?</h2>
+      <p id="sheet-texto">Hiciste <strong>4 de 10 series</strong>. Podés guardar lo que hiciste: va al historial y a Progreso como cualquier sesión.</p>
+      <button class="btn" id="btn-guardar">Guardar 4 series y terminar</button>
+      <button class="btn secundario" id="btn-seguir">Seguir entrenando</button>
+      <button class="btn peligro" id="btn-descartar">Salir sin guardar</button>
+    </div>
+
+  </main>
+  <p class="nota-marco">Prototipo clickeable · REPS</p>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ── Datos: la rutina de Laura, Día 1 (los mismos números que en la app) ── */
+  const EJERCICIOS = [
+    {
+      nombre:"Hip Thrust",
+      series:4,
+      reps:"8-10",
+      ultima:{fecha:"Lun, 10 nov", valores:[["57,5","10"],["57,5","10"],["55","9"]]}
+    },
+    {
+      nombre:"Peso muerto rumano",
+      series:3,
+      reps:"10",
+      ultima:{fecha:"Vie, 7 nov", valores:[["70","10"],["70","10"],["70","8"]]}
+    },
+    {
+      nombre:"Sentadilla búlgara",
+      series:3,
+      reps:"12",
+      ultima:null
+    }
+  ];
+
+  const $  = (s,r)=> (r||document).querySelector(s);
+  const $$ = (s,r)=> Array.from((r||document).querySelectorAll(s));
+
+  /* ── Router simple ── */
+  let pantallaActual = "hoy";
+  function ir(nombre, atras){
+    if(nombre === pantallaActual) return;
+    const destino = $("#p-" + nombre);
+    if(!destino) return;
+    $$(".pantalla").forEach(p => { p.classList.remove("activa","entrando","entrando-atras"); });
+    destino.classList.add("activa");
+    destino.classList.add(atras ? "entrando-atras" : "entrando");
+    pantallaActual = nombre;
+    window.scrollTo(0,0);
+    if(nombre !== "sesion") apagarTimer();
+  }
+
+  /* ── Estado ── */
+  const estado = {
+    importado:false,
+    ejercicio:0,
+    datos:{},          /* datos[ejercicio][serie] = {kg, reps} */
+    seriesHechas:0
+  };
+  EJERCICIOS.forEach((_,i)=> estado.datos[i] = {});
+
+  /* ══════════ HOY ══════════ */
+  const bannerHoy = $("#banner-hoy");
+
+  function banner(titulo, texto){
+    bannerHoy.innerHTML =
+      '<div class="banner"><span class="ico">✓</span><div><b>' + titulo + '</b><p>' + texto + '</p></div></div>';
+  }
+
+  $("#btn-importar").addEventListener("click", ()=> ir("importar"));
+
+  /* Chips de día: un chip por día de rutina. Solo el Día 1 tiene ejercicios
+     cargados; los demás existen y se pueden elegir, pero todavía están vacíos.
+     La fila se desplaza sola si entran más días. */
+  const DIAS = [
+    { nombre:"Día 1", titulo:"Glúteos + isquios", sub:"3 ejercicios · 10 series planificadas", cargado:true },
+    { nombre:"Día 2", cargado:false },
+    { nombre:"Día 3", cargado:false },
+    { nombre:"Día 4", cargado:false },
+    { nombre:"Día 5", cargado:false }
+  ];
+
+  const elHoyEyebrow = $("#hoy-eyebrow");
+  const elHoyTitulo  = $("#hoy-titulo");
+  const elHoySub     = $("#hoy-sub");
+  const elHoyEjs     = $("#hoy-ejercicios");
+  const elHoyVacio   = $("#hoy-vacio");
+  const btnIniciar   = $("#btn-iniciar");
+  const chipsDia     = $$(".chips-dia button");
+
+  function pintarHoy(idx){
+    const dia = DIAS[idx];
+    elHoyEyebrow.textContent = dia.nombre;
+    if(dia.cargado){
+      elHoyTitulo.textContent = dia.titulo;
+      elHoySub.textContent    = dia.sub;
+      elHoySub.classList.remove("oculto");
+      elHoyEjs.classList.remove("oculto");
+      elHoyVacio.classList.add("oculto");
+      btnIniciar.disabled = false;
+    } else {
+      elHoyTitulo.textContent = "Sin ejercicios todavía";
+      elHoySub.classList.add("oculto");
+      elHoyEjs.classList.add("oculto");
+      elHoyVacio.classList.remove("oculto");
+      btnIniciar.disabled = true;
+    }
+  }
+
+  chipsDia.forEach((chip, idx)=>{
+    chip.addEventListener("click", ()=>{
+      chipsDia.forEach(otro => otro.setAttribute("aria-selected", otro === chip ? "true" : "false"));
+      pintarHoy(idx);
+    });
+  });
+
+  /* ══════════ IMPORTAR ══════════ */
+  const zona      = $("#zona-carga");
+  const dzEstado  = $("#dz-estado");
+  const resultado = $("#resultado-import");
+  const btnImport = $("#btn-confirmar-import");
+
+  let leyendo = false;
+  zona.addEventListener("click", ()=>{
+    if(estado.importado || leyendo || zona.classList.contains("ok")) return;
+    leyendo = true;
+    zona.classList.add("leyendo");
+    dzEstado.textContent = "Leyendo planilla…";
+    setTimeout(()=>{
+      leyendo = false;
+      zona.classList.remove("leyendo");
+      zona.classList.add("ok");
+      dzEstado.textContent = "✓ Planilla_Laura_nov.xlsx";
+      resultado.classList.remove("oculto");
+      resultado.style.display = "flex";
+      btnImport.disabled = false;
+      btnImport.focus({preventScroll:true});
+    }, 650);
+  });
+
+  btnImport.addEventListener("click", ()=>{
+    if(btnImport.disabled) return;
+    btnImport.textContent = "Importando…";
+    btnImport.disabled = true;
+    setTimeout(()=>{
+      estado.importado = true;
+      ir("hoy", true);
+      banner("Rutina importada", "2 días · 6 ejercicios. La rutina anterior quedó archivada y su historial se conserva.");
+      /* dejar la pantalla lista si vuelve a entrar */
+      dzEstado.textContent = "✓ Planilla_Laura_nov.xlsx";
+      zona.classList.add("ok");
+      btnImport.textContent = "Importar a Laura";
+      btnImport.disabled = false;
+    }, 1200);
+  });
+
+  /* ══════════ SESIÓN ══════════ */
+  const elTitulo   = $("#sesion-titulo");
+  const elEyebrow  = $("#sesion-eyebrow");
+  const elObjetivo = $("#sesion-objetivo");
+  const elPasos    = $("#sesion-pasos");
+  const elUltima   = $("#sesion-ultima");
+  const elSeries   = $("#sesion-series");
+  const btnSig     = $("#btn-siguiente");
+  const btnUltima  = $("#btn-ultima-vez");
+
+  function pintarSesion(){
+    const ej  = EJERCICIOS[estado.ejercicio];
+    const idx = estado.ejercicio;
+
+    /* Demo: las series que Laura ya anotó la última vez quedan cargadas,
+       así el recorrido muestra una sesión a medio hacer y no una vacía. */
+    if(ej.ultima && !Object.keys(estado.datos[idx]).length){
+      ej.ultima.valores.slice(0, ej.series).forEach((v,s)=>{
+        estado.datos[idx][s+1] = {kg:v[0], reps:v[1]};
+      });
+      contarSeries();
+    }
+
+    elEyebrow.textContent = "Laura / Día 1 · Ejercicio " + (idx+1) + " de " + EJERCICIOS.length;
+    elTitulo.textContent  = ej.nombre;
+    elObjetivo.textContent = "Objetivo: " + ej.series + " series de " + ej.reps + " repeticiones";
+
+    elPasos.innerHTML = '<b style="font-size:11px;color:var(--muted);font-weight:700">' + (idx+1) + " / " + EJERCICIOS.length + "</b>" +
+      EJERCICIOS.map((e,i)=>{
+        const completas = Object.values(estado.datos[i]||{}).filter(s=>s.kg && s.reps).length;
+        const clase = i === idx ? "actual" : (completas === e.series ? "hecho" : "");
+        return '<i class="' + clase + '"></i>';
+      }).join("");
+
+    if(ej.ultima){
+      elUltima.innerHTML =
+        '<div class="ultima"><p>Última vez · ' + ej.ultima.fecha + '</p><strong>' +
+        ej.ultima.valores.map(v => v[0] + "×" + v[1]).join(" · ") + "</strong></div>";
+      const quedanPrevias = ej.ultima.valores.some((v,i)=>{
+        const g = estado.datos[idx][i+1] || {};
+        return (i+1) <= ej.series && !(g.kg && g.reps);
+      });
+      btnUltima.classList.toggle("oculto", !quedanPrevias);
+    } else {
+      elUltima.innerHTML =
+        '<div class="ultima vacia"><p>Primera vez 🎉</p><span>Elegí una carga que te deje 2-3 reps en reserva.</span></div>';
+      btnUltima.classList.add("oculto");
+    }
+
+    /* tabla de series */
+    let html = '<div class="h"><span>Serie</span><span style="text-align:center">Kg</span><span style="text-align:center">Reps</span><span></span></div>';
+    for(let s=1; s<=ej.series; s++){
+      const guardado = estado.datos[idx][s] || {};
+      const previo   = ej.ultima && ej.ultima.valores[s-1] ? ej.ultima.valores[s-1] : null;
+      const phKg     = previo ? previo[0] : "kg";
+      const phReps   = previo ? previo[1] : "reps";
+      const lleno    = guardado.kg && guardado.reps;
+      html +=
+        '<div class="fila-serie">' +
+          '<span class="n">' + String(s).padStart(2,"0") + '</span>' +
+          '<input inputmode="decimal" data-serie="' + s + '" data-campo="kg" placeholder="' + phKg + '" value="' + (guardado.kg||"") + '" class="' + (guardado.kg?"lleno":"") + '" aria-label="Kilos, serie ' + s + '">' +
+          '<input inputmode="numeric" data-serie="' + s + '" data-campo="reps" placeholder="' + phReps + '" value="' + (guardado.reps||"") + '" class="' + (guardado.reps?"lleno":"") + '" aria-label="Repeticiones, serie ' + s + '">' +
+          '<span class="check ' + (lleno?"on":"") + '">✓</span>' +
+        '</div>';
+    }
+    elSeries.innerHTML = html;
+
+    /* botón de abajo */
+    const esUltimo = idx === EJERCICIOS.length - 1;
+    btnSig.innerHTML = esUltimo
+      ? 'Terminar <span aria-hidden="true">→</span>'
+      : 'Siguiente: ' + EJERCICIOS[idx+1].nombre + ' <span aria-hidden="true">→</span>';
+  }
+
+  elSeries.addEventListener("input", (e)=>{
+    const input = e.target.closest("input");
+    if(!input) return;
+    const s = Number(input.dataset.serie);
+    const campo = input.dataset.campo;
+    const fila = input.parentElement;
+    const ej = estado.ejercicio;
+    estado.datos[ej][s] = estado.datos[ej][s] || {};
+    estado.datos[ej][s][campo] = input.value.trim();
+    input.classList.toggle("lleno", !!input.value.trim());
+
+    const d = estado.datos[ej][s];
+    const completa = d.kg && d.reps;
+    const check = fila.querySelector(".check");
+    const estaba = check.classList.contains("on");
+    check.classList.toggle("on", !!completa);
+    if(completa && !estaba) empezarTimer();
+    if(!completa) apagarTimer();
+    contarSeries();
+    actualizarPasos();
+  });
+
+  function contarSeries(){
+    let n = 0;
+    Object.values(estado.datos).forEach(series => {
+      Object.values(series).forEach(s => { if(s.kg && s.reps) n++; });
+    });
+    estado.seriesHechas = n;
+    return n;
+  }
+
+  function actualizarPasos(){
+    const idx = estado.ejercicio;
+    const barras = $$("#sesion-pasos i");
+    barras.forEach((b,i)=>{
+      const completas = Object.values(estado.datos[i]||{}).filter(s=>s.kg && s.reps).length;
+      b.className = i === idx ? "actual" : (completas === EJERCICIOS[i].series ? "hecho" : "");
+    });
+  }
+
+  btnUltima.addEventListener("click", ()=>{
+    const ej = EJERCICIOS[estado.ejercicio];
+    if(!ej.ultima) return;
+    const idx = estado.ejercicio;
+    $$("#sesion-series input").forEach(input=>{
+      const s = Number(input.dataset.serie);
+      const previo = ej.ultima.valores[s-1];
+      if(!previo) return;
+      const valor = input.dataset.campo === "kg" ? previo[0] : previo[1];
+      input.value = valor;
+      input.classList.add("lleno");
+      estado.datos[idx][s] = estado.datos[idx][s] || {};
+      estado.datos[idx][s][input.dataset.campo] = valor;
+      input.closest(".fila-serie").querySelector(".check").classList.add("on");
+    });
+    contarSeries();
+    actualizarPasos();
+    empezarTimer();
+  });
+
+  btnSig.addEventListener("click", ()=>{
+    if(estado.ejercicio < EJERCICIOS.length - 1){
+      estado.ejercicio++;
+      apagarTimer();
+      pintarSesion();
+      $("#p-sesion").scrollTo?.(0,0);
+      window.scrollTo(0,0);
+    } else {
+      abrirSheet();
+    }
+  });
+
+  $("#btn-salir").addEventListener("click", ()=>{
+    if(contarSeries() === 0){ ir("hoy", true); }
+    else { abrirSheet(); }
+  });
+
+  $("#btn-iniciar").addEventListener("click", ()=>{
+    estado.ejercicio = 0;
+    pintarSesion();
+    ir("sesion");
+  });
+
+  /* ── Timer de descanso ── */
+  const elTimer = $("#timer");
+  const elTiempo = $("#timer-tiempo");
+  let fin = 0, reloj = null;
+
+  function pintarTiempo(){
+    const seg = Math.max(0, Math.round((fin - Date.now())/1000));
+    elTiempo.textContent = Math.floor(seg/60) + ":" + String(seg%60).padStart(2,"0");
+    if(seg <= 0) apagarTimer();
+  }
+  function empezarTimer(){
+    fin = Date.now() + 90000;
+    elTimer.classList.remove("oculto");
+    pintarTiempo();
+    clearInterval(reloj);
+    reloj = setInterval(pintarTiempo, 500);
+  }
+  function apagarTimer(){
+    clearInterval(reloj);
+    elTimer.classList.add("oculto");
+  }
+  $$("#timer [data-timer]").forEach(b=>{
+    b.addEventListener("click", ()=>{
+      const accion = b.dataset.timer;
+      if(accion === "saltar"){ apagarTimer(); return; }
+      fin += Number(accion) * 1000;
+      pintarTiempo();
+    });
+  });
+
+  /* ── Sheet de terminar ── */
+  const velo = $("#velo"), sheet = $("#sheet");
+  function abrirSheet(){
+    const n = contarSeries();
+    $("#sheet-texto").innerHTML = "Hiciste <strong>" + n + " de 10 series</strong>. Podés guardar lo que hiciste: va al historial y a Progreso como cualquier sesión.";
+    $("#btn-guardar").textContent = "Guardar " + n + (n === 1 ? " serie" : " series") + " y terminar";
+    velo.classList.add("activo");
+    sheet.classList.add("activo");
+  }
+  function cerrarSheet(){
+    velo.classList.remove("activo");
+    sheet.classList.remove("activo");
+  }
+  $("#btn-seguir").addEventListener("click", cerrarSheet);
+  velo.addEventListener("click", cerrarSheet);
+
+  $("#btn-guardar").addEventListener("click", ()=>{
+    const n = contarSeries();
+    cerrarSheet();
+    apagarTimer();
+    estado.ejercicio = 0;
+    ir("hoy", true);
+    banner("Sesión guardada", EJERCICIOS.length + " ejercicios · " + n + (n===1?" serie anotada":" series anotadas") + ". Ya está en Progreso.");
+  });
+
+  $("#btn-descartar").addEventListener("click", ()=>{
+    cerrarSheet();
+    apagarTimer();
+    ir("hoy", true);
+  });
+
+  document.addEventListener("keydown", (e)=>{
+    if(e.key === "Escape" && sheet.classList.contains("activo")) cerrarSheet();
+  });
+
+  /* ── Volver genérico ── */
+  $$("[data-ir]").forEach(b=> b.addEventListener("click", ()=> ir(b.dataset.ir, true)));
+
+  pintarHoy(0);
+  pintarSesion();
+})();
+</script>
+</body>
+</html>
